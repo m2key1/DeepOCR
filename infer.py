@@ -53,9 +53,6 @@ def pick_device() -> torch.device:
     return torch.device('cpu')
 
 
-DEVICE = pick_device()
-
-
 def load_model(checkpoint_path: str, device: torch.device) -> tuple[DeepOCR, DeepTokenizer]:
     # The tokenizer inventory lives in the checkpoint, so the LM can only be checked against it
     # after loading; load once without, verify, and attach if the pair is index-parallel.
@@ -188,8 +185,9 @@ def summarize(references: list[str], hypotheses: list[str]) -> tuple[float, floa
 
 
 def main():
+    device = pick_device()
     samples = collect_samples()
-    print(f"Device: {DEVICE} | checkpoint: {CHECKPOINT_PATH}")
+    print(f"Device: {device} | checkpoint: {CHECKPOINT_PATH}")
     print(f"Collected {len(samples)} validation samples from {VALID_DIR}\n")
     if not samples:
         return
@@ -198,12 +196,12 @@ def main():
     references = [gt for _, gt, _ in samples]
     labels = [label for _, _, label in samples]
 
-    model, tokenizer = load_model(str(CHECKPOINT_PATH), DEVICE)
+    model, tokenizer = load_model(str(CHECKPOINT_PATH), device)
 
-    greedy = transcribe(model, tokenizer, images, DEVICE, use_decoder=False) if RUN_GREEDY else None
-    beam = transcribe_beam(model, tokenizer, images, DEVICE) if RUN_BEAM else None
-    decoder = transcribe(model, tokenizer, images, DEVICE, use_decoder=True) if RUN_DECODER else None
-    rescored = transcribe_rescored(model, tokenizer, images, DEVICE) if RUN_RESCORED and model.use_decoder else None
+    greedy = transcribe(model, tokenizer, images, device, use_decoder=False) if RUN_GREEDY else None
+    beam = transcribe_beam(model, tokenizer, images, device) if RUN_BEAM else None
+    decoder = transcribe(model, tokenizer, images, device, use_decoder=True) if RUN_DECODER else None
+    rescored = transcribe_rescored(model, tokenizer, images, device) if RUN_RESCORED and model.use_decoder else None
 
     print("=" * 100)
     for i in range(min(NUM_EXAMPLES_TO_PRINT, len(samples))):
